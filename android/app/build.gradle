@@ -6,8 +6,8 @@ android {
         applicationId 'io.github.douglascardoso99k.atletica'
         minSdk 21
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
     // A chave de assinatura fica fora do repositório
     def chave = System.getenv('CHAVE_APK')
