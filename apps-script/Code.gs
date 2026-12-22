@@ -35,7 +35,7 @@ function membros_() {
   const nome = col('Nome'), sit = col('Situação'), saldo = col('Saldo'), mens = col('Mensalidade');
   return v.slice(1).filter(l => l[nome]).map(l => ({
     nome: String(l[nome]).trim(), ativo: l[sit] === 'Ativo',
-    saldo: Number(l[saldo]) || 0, mensalidade: Number(l[mens]) || 0
+    saldo: Math.round((Number(l[saldo]) || 0) * 100) / 100, mensalidade: Number(l[mens]) || 0
   }));
 }
 
@@ -65,7 +65,7 @@ function achar_(codigo) {
 function situacao_(m) {
   const devendo = Math.max(m.saldo, 0);
   const atual = Math.min(m.mensalidade, devendo);
-  return { nome: m.nome, total: devendo, atual: atual, anteriores: devendo - atual, pix: PIX };
+  return { nome: m.nome, saldo: m.saldo, total: devendo, atual: atual, anteriores: devendo - atual, pix: PIX };
 }
 
 function json_(o) {
@@ -131,9 +131,9 @@ function pendentes_() {
   })) };
 }
 
-// Quem está devendo, do maior para o menor valor.
+// Quem está devendo (do maior para o menor) e quem tem crédito.
 function devedores_() {
-  return { lista: membros_().filter(m => m.saldo > 0).sort((a, b) => b.saldo - a.saldo)
+  return { lista: membros_().filter(m => m.saldo !== 0).sort((a, b) => b.saldo - a.saldo)
     .map(m => ({ nome: m.nome, saldo: m.saldo, ativo: m.ativo })) };
 }
 

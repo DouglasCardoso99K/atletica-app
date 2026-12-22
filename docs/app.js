@@ -1,5 +1,10 @@
 const $ = id => document.getElementById(id);
 const real = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// Na tela, dívida é negativa e crédito é positivo (na planilha é o contrário).
+const mostrar = (el, saldo) => {
+  el.textContent = real(0 - saldo);
+  el.style.color = saldo > 0 ? '#fca5a5' : saldo < 0 ? '#86efac' : '';
+};
 const aviso = t => { $('aviso').textContent = t; };
 let codigo = new URLSearchParams(location.search).get('c') || localStorage.getItem('codigo') || '';
 
@@ -21,10 +26,11 @@ async function carregar() {
     localStorage.setItem('codigo', codigo);
     history.replaceState(null, '', location.pathname);
     $('ola').textContent = 'Oi, ' + s.nome + '!';
-    $('total').textContent = real(s.total);
-    $('detalhe').textContent = s.total
-      ? 'Mês atual: ' + real(s.atual) + ' · Anteriores: ' + real(s.anteriores)
-      : 'Você está em dia.';
+    const saldo = s.saldo ?? s.total;
+    mostrar($('total'), saldo);
+    $('detalhe').textContent = saldo > 0
+      ? 'Mês atual: ' + real(0 - s.atual) + ' · Anteriores: ' + real(0 - s.anteriores)
+      : saldo < 0 ? 'Você está em dia e tem crédito.' : 'Você está em dia.';
     $('pix').textContent = s.pix;
     tela(true);
     aviso('');
@@ -49,14 +55,18 @@ async function dividas() {
     const { lista } = await api('devedores');
     const linha = (nome, valor, classe) => {
       const l = criar('div', { className: 'linha' + (classe || '') });
-      l.append(criar('span', { textContent: nome }), criar('span', { textContent: real(valor) }));
+      const quanto = criar('span');
+      mostrar(quanto, valor);
+      l.append(criar('span', { textContent: nome }), quanto);
       return l;
     };
     const grupo = (titulo, membros) => membros.length
       ? [linha(titulo + ' (' + membros.length + ')', membros.reduce((t, m) => t + m.saldo, 0), ' titulo'),
          ...membros.map(m => linha(m.nome, m.saldo))]
       : [];
-    caixa.replaceChildren(...grupo('Ativos', lista.filter(m => m.ativo)), ...grupo('Saíram', lista.filter(m => !m.ativo)));
+    const devem = lista.filter(m => m.saldo > 0);
+    caixa.replaceChildren(...grupo('Ativos', devem.filter(m => m.ativo)), ...grupo('Saíram', devem.filter(m => !m.ativo)),
+      ...grupo('Com crédito', lista.filter(m => m.saldo < 0)));
     if (!lista.length) caixa.textContent = 'Ninguém está devendo.';
   } catch (e) { caixa.textContent = 'Não deu para carregar: ' + e.message; }
 }
@@ -78,7 +88,7 @@ function item(c) {
       caixa.querySelectorAll('button').forEach(b => b.disabled = false);
     }
   };
-  caixa.append(criar('div', { textContent: c.nome + ' · ' + c.data + ' · deve ' + real(c.saldo) }));
+  caixa.append(criar('div', { textContent: c.nome + ' · ' + c.data + ' · saldo ' + real(0 - c.saldo) }));
   if (String(c.arquivo).startsWith('https://'))
     caixa.append(criar('a', { href: c.arquivo, target: '_blank', rel: 'noopener', textContent: 'Ver comprovante' }));
   caixa.append(valor,
