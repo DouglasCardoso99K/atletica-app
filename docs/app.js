@@ -105,7 +105,7 @@ $('avisar').onclick = async () => {
     if (!('Notification' in window) || !('serviceWorker' in navigator))
       return aviso('No iPhone: Compartilhar > Adicionar à Tela de Início, abra pelo ícone e tente de novo.');
     if (await Notification.requestPermission() !== 'granted')
-      return aviso('Notificações bloqueadas. Libere nas configurações do aparelho.');
+      return aviso('Notificações bloqueadas (' + Notification.permission + '). Libere nas configurações do aparelho.');
     aviso('Ativando...');
     const base = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
     await script(base + 'app-compat.js');

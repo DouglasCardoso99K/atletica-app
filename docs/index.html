@@ -17,7 +17,9 @@
   button{border:0;background:#8b5cf6;color:#fff;font-weight:600}
   button:disabled{opacity:.5}
   input{border:1px solid #4a3b6b;background:#140f1f;color:inherit}
-  #aviso{min-height:1.5em}
+  /* Fixo na tela: o botão fica embaixo e a mensagem no alto passava despercebida */
+  #aviso{position:fixed;left:16px;right:16px;bottom:16px;max-width:388px;margin:0 auto;padding:12px;background:#f4f0fa;color:#140f1f;border-radius:10px;font-weight:600}
+  #aviso:empty{display:none}
   .item{border-top:1px solid #4a3b6b;margin-top:12px;padding-top:12px}
   a{color:#c4b5fd}
   button.recusar{background:#4a3b6b}
