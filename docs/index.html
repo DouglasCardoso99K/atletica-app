@@ -23,6 +23,8 @@
   .item{border-top:1px solid #4a3b6b;margin-top:12px;padding-top:12px}
   a{color:#c4b5fd}
   button.recusar{background:#4a3b6b}
+  .linha{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #4a3b6b;margin-top:8px;padding-top:8px}
+  .linha.titulo{font-weight:700}
   [hidden]{display:none}
 </style>
 </head>
@@ -58,6 +60,10 @@
       <strong>Comprovantes a conferir</strong>
       <div id="pendentes"></div>
       <button id="atualizar" type="button">Atualizar lista</button>
+    </div>
+    <div class="cartao" id="quemdeve" hidden>
+      <strong>Quem está devendo</strong>
+      <div id="devedores"></div>
     </div>
     <div class="cartao">
       <button id="avisar" type="button">Ativar lembretes</button>

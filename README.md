@@ -45,6 +45,7 @@ O projeto do APK está em `android/`. A chave de assinatura fica **fora do GitHu
 Não precisa de Google Play nem de cartão.
 
 ## Responsáveis pelas finanças
+No app, o responsável vê os comprovantes a conferir e a lista de quem está devendo, com o valor de cada um.
 1. Na aba **App**, escreva `SIM` na coluna Responsável da pessoa.
 2. Compartilhe a planilha e a pasta "Comprovantes Atlética" com ela **como leitor**. Editor consegue abrir a chave privada do Firebase.
 3. No app dela aparece "Comprovantes a conferir": abrir o arquivo, conferir o PIX no extrato, digitar o valor e Aprovar.

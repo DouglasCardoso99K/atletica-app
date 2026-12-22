@@ -78,8 +78,9 @@ function doPost(e) {
     const quem = achar_(p.codigo);
     if (!quem) return json_({ erro: 'Código inválido. Peça o seu ao diretor de finanças.' });
     if (p.acao === 'status') return json_(Object.assign(situacao_(quem.m), { responsavel: quem.chefe }));
-    if (p.acao === 'pendentes' || p.acao === 'conferir') {
+    if (p.acao === 'pendentes' || p.acao === 'conferir' || p.acao === 'devedores') {
       if (!quem.chefe) return json_({ erro: 'Só responsáveis pelas finanças.' });
+      if (p.acao === 'devedores') return json_(devedores_());
       return json_(p.acao === 'pendentes' ? pendentes_() : comComTrava_(() => conferir_(quem.m.nome, p)));
     }
     if (p.acao === 'aparelho') {
@@ -128,6 +129,12 @@ function pendentes_() {
     id: l[4], nome: l[1], arquivo: l[2], saldo: saldos[l[1]] || 0,
     data: Utilities.formatDate(new Date(l[0]), 'America/Sao_Paulo', 'dd/MM HH:mm')
   })) };
+}
+
+// Quem está devendo, do maior para o menor valor.
+function devedores_() {
+  return { lista: membros_().filter(m => m.saldo > 0).sort((a, b) => b.saldo - a.saldo)
+    .map(m => ({ nome: m.nome, saldo: m.saldo, ativo: m.ativo })) };
 }
 
 // Aprova (lança o valor no mês atual da aba Controle) ou recusa um comprovante.

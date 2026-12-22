@@ -29,7 +29,8 @@ async function carregar() {
     tela(true);
     aviso('');
     $('chefia').hidden = !s.responsavel;
-    if (s.responsavel) await listar();
+    $('quemdeve').hidden = !s.responsavel;
+    if (s.responsavel) await Promise.all([listar(), dividas()]);
   } catch (e) { tela(false); aviso(e.message); }
 }
 
@@ -39,6 +40,25 @@ async function listar() {
   const { lista } = await api('pendentes');
   $('pendentes').replaceChildren(...lista.map(item));
   if (!lista.length) $('pendentes').textContent = 'Nenhum no momento.';
+}
+
+// O erro fica no próprio cartão para não derrubar a tela do membro.
+async function dividas() {
+  const caixa = $('devedores');
+  try {
+    const { lista } = await api('devedores');
+    const linha = (nome, valor, classe) => {
+      const l = criar('div', { className: 'linha' + (classe || '') });
+      l.append(criar('span', { textContent: nome }), criar('span', { textContent: real(valor) }));
+      return l;
+    };
+    const grupo = (titulo, membros) => membros.length
+      ? [linha(titulo + ' (' + membros.length + ')', membros.reduce((t, m) => t + m.saldo, 0), ' titulo'),
+         ...membros.map(m => linha(m.nome, m.saldo))]
+      : [];
+    caixa.replaceChildren(...grupo('Ativos', lista.filter(m => m.ativo)), ...grupo('Saíram', lista.filter(m => !m.ativo)));
+    if (!lista.length) caixa.textContent = 'Ninguém está devendo.';
+  } catch (e) { caixa.textContent = 'Não deu para carregar: ' + e.message; }
 }
 
 function item(c) {
@@ -67,7 +87,7 @@ function item(c) {
   return caixa;
 }
 
-$('atualizar').onclick = () => listar().catch(e => aviso(e.message));
+$('atualizar').onclick = () => Promise.all([listar(), dividas()]).catch(e => aviso(e.message));
 $('entrar').onsubmit = e => { e.preventDefault(); codigo = $('codigo').value.trim().toLowerCase(); carregar(); };
 $('sair').onclick = () => { localStorage.removeItem('codigo'); codigo = ''; tela(false); };
 $('copiar').onclick = () => navigator.clipboard.writeText($('pix').textContent)
