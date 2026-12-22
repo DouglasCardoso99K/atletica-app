@@ -73,6 +73,9 @@ $('sair').onclick = () => { localStorage.removeItem('codigo'); codigo = ''; tela
 $('copiar').onclick = () => navigator.clipboard.writeText($('pix').textContent)
   .then(() => aviso('Chave copiada.'), () => aviso('Copie a chave à mão.'));
 
+$('copiarcodigo').onclick = () => navigator.clipboard.writeText(codigo)
+  .then(() => aviso('Código copiado.'), () => aviso('Seu código: ' + codigo));
+
 $('enviar').onclick = async () => {
   const f = $('arquivo').files[0];
   if (!f) return aviso('Escolha o arquivo primeiro.');
