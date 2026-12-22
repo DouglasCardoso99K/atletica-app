@@ -35,12 +35,12 @@ Mande a cada um o link `APP_URL?c=CÓDIGO` (o código está na aba App).
 - iPhone (iOS 16.4 ou mais novo): abrir no Safari > Compartilhar > Adicionar à Tela de Início > abrir pelo ícone > digitar o código > Ativar lembretes.
 
 ## 6. APK para Android (só depois de o site estar no ar)
-1. Abra pwabuilder.com, cole o endereço do site e escolha **Package for stores > Android**.
-2. Baixe o pacote. Dentro vêm o `.apk`, o arquivo `assetlinks.json` e a **chave de assinatura**.
-3. Guarde a chave e a senha dela fora do GitHub: sem elas não dá para atualizar o APK.
-4. Para abrir sem barra de endereço, o `assetlinks.json` precisa estar em `https://SEU-USUARIO.github.io/.well-known/assetlinks.json`.
-   Isso exige um repositório chamado `SEU-USUARIO.github.io`, com um arquivo vazio `.nojekyll` na raiz.
-5. Mande o `.apk` aos membros. O Android vai pedir para permitir a instalação de fonte desconhecida.
+O projeto do APK está em `android/`. A chave de assinatura fica **fora do GitHub**: sem ela e a senha não dá para atualizar o APK.
+
+1. Para gerar de novo, com o Android SDK instalado: `CHAVE_APK=caminho/atletica.keystore CHAVE_SENHA=... gradle :app:assembleRelease` (aumente o `versionCode` antes).
+2. Para abrir sem barra de endereço, o `android/assetlinks.json` precisa estar em `https://douglascardoso99k.github.io/.well-known/assetlinks.json`.
+   Isso exige um repositório público chamado `douglascardoso99k.github.io`, com um arquivo vazio `.nojekyll` na raiz.
+3. Mande o `.apk` aos membros. O Android vai pedir para permitir a instalação de fonte desconhecida.
 
 Não precisa de Google Play nem de cartão.
 

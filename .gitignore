@@ -5,3 +5,6 @@
 signing-key-info.txt
 *.apk
 *.aab
+android/.gradle/
+android/**/build/
+android/local.properties
