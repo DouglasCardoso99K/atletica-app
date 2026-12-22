@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#140f1f">
+<title>Atlética Feitiçeira</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
+<style>
+  body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#140f1f;color:#f4f0fa}
+  main{max-width:420px;margin:0 auto;padding:24px 16px}
+  h1{font-size:1.3rem}
+  .cartao{background:#221a33;border-radius:14px;padding:16px;margin-bottom:12px}
+  .total{font-size:2.4rem;font-weight:700}
+  button,input{font:inherit;width:100%;box-sizing:border-box;border-radius:10px;padding:12px;margin-top:8px}
+  button{border:0;background:#8b5cf6;color:#fff;font-weight:600}
+  button:disabled{opacity:.5}
+  input{border:1px solid #4a3b6b;background:#140f1f;color:inherit}
+  #aviso{min-height:1.5em}
+  .item{border-top:1px solid #4a3b6b;margin-top:12px;padding-top:12px}
+  a{color:#c4b5fd}
+  button.recusar{background:#4a3b6b}
+  [hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Atlética Feitiçeira</h1>
+  <p id="aviso" role="status"></p>
+
+  <button id="instalar" type="button" hidden>Instalar app</button>
+
+  <form id="entrar" class="cartao" hidden>
+    <label for="codigo">Seu código de acesso</label>
+    <input id="codigo" autocomplete="off" autocapitalize="none" required>
+    <button>Entrar</button>
+  </form>
+
+  <div id="painel" hidden>
+    <div class="cartao">
+      <div id="ola"></div>
+      <div class="total" id="total"></div>
+      <div id="detalhe"></div>
+    </div>
+    <div class="cartao">
+      PIX da Atlética<br><strong id="pix"></strong>
+      <button id="copiar" type="button">Copiar chave PIX</button>
+    </div>
+    <div class="cartao">
+      <label for="arquivo">Comprovante (foto ou PDF, até 5 MB)</label>
+      <input id="arquivo" type="file" accept="image/jpeg,image/png,application/pdf">
+      <button id="enviar" type="button">Enviar comprovante</button>
+    </div>
+    <div class="cartao" id="chefia" hidden>
+      <strong>Comprovantes a conferir</strong>
+      <div id="pendentes"></div>
+      <button id="atualizar" type="button">Atualizar lista</button>
+    </div>
+    <div class="cartao">
+      <button id="avisar" type="button">Ativar lembretes</button>
+      <button id="sair" type="button">Sair</button>
+    </div>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

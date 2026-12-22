@@ -1,0 +1,7 @@
+# chaves e pacotes nunca vão para o repositório público
+*firebase-adminsdk*.json
+*.keystore
+*.jks
+signing-key-info.txt
+*.apk
+*.aab

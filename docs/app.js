@@ -1,0 +1,138 @@
+const $ = id => document.getElementById(id);
+const real = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const aviso = t => { $('aviso').textContent = t; };
+let codigo = new URLSearchParams(location.search).get('c') || localStorage.getItem('codigo') || '';
+
+async function api(acao, extra) {
+  // Sem cabeçalho de propósito: o Apps Script não responde à pré-verificação (CORS).
+  const r = await fetch(CONFIG.api, { method: 'POST', body: JSON.stringify({ acao, codigo, ...extra }) });
+  const j = await r.json();
+  if (j.erro) throw new Error(j.erro);
+  return j;
+}
+
+function tela(logado) { $('entrar').hidden = logado; $('painel').hidden = !logado; }
+
+async function carregar() {
+  if (!codigo) return tela(false);
+  aviso('Carregando...');
+  try {
+    const s = await api('status');
+    localStorage.setItem('codigo', codigo);
+    history.replaceState(null, '', location.pathname);
+    $('ola').textContent = 'Oi, ' + s.nome + '!';
+    $('total').textContent = real(s.total);
+    $('detalhe').textContent = s.total
+      ? 'Mês atual: ' + real(s.atual) + ' · Anteriores: ' + real(s.anteriores)
+      : 'Você está em dia.';
+    $('pix').textContent = s.pix;
+    tela(true);
+    aviso('');
+    $('chefia').hidden = !s.responsavel;
+    if (s.responsavel) await listar();
+  } catch (e) { tela(false); aviso(e.message); }
+}
+
+const criar = (tag, props) => Object.assign(document.createElement(tag), props);
+
+async function listar() {
+  const { lista } = await api('pendentes');
+  $('pendentes').replaceChildren(...lista.map(item));
+  if (!lista.length) $('pendentes').textContent = 'Nenhum no momento.';
+}
+
+function item(c) {
+  const caixa = criar('div', { className: 'item' });
+  const valor = criar('input', { inputMode: 'decimal', placeholder: 'Valor pago (ex.: 15,00)' });
+  valor.setAttribute('aria-label', 'Valor pago por ' + c.nome);
+  const conferir = async aprovado => {
+    if (aprovado && !valor.value.trim()) return aviso('Digite o valor que aparece no extrato.');
+    if (!confirm((aprovado ? 'Aprovar R$ ' + valor.value + ' de ' : 'Recusar o comprovante de ') + c.nome + '?')) return;
+    caixa.querySelectorAll('button').forEach(b => b.disabled = true);
+    try {
+      await api('conferir', { id: c.id, valor: valor.value, aprovado });
+      await carregar();
+      aviso(aprovado ? 'Pagamento lançado.' : 'Comprovante recusado.');
+    } catch (e) {
+      aviso(e.message);
+      caixa.querySelectorAll('button').forEach(b => b.disabled = false);
+    }
+  };
+  caixa.append(criar('div', { textContent: c.nome + ' · ' + c.data + ' · deve ' + real(c.saldo) }));
+  if (String(c.arquivo).startsWith('https://'))
+    caixa.append(criar('a', { href: c.arquivo, target: '_blank', rel: 'noopener', textContent: 'Ver comprovante' }));
+  caixa.append(valor,
+    criar('button', { type: 'button', textContent: 'Aprovar', onclick: () => conferir(true) }),
+    criar('button', { type: 'button', textContent: 'Recusar', className: 'recusar', onclick: () => conferir(false) }));
+  return caixa;
+}
+
+$('atualizar').onclick = () => listar().catch(e => aviso(e.message));
+$('entrar').onsubmit = e => { e.preventDefault(); codigo = $('codigo').value.trim().toLowerCase(); carregar(); };
+$('sair').onclick = () => { localStorage.removeItem('codigo'); codigo = ''; tela(false); };
+$('copiar').onclick = () => navigator.clipboard.writeText($('pix').textContent)
+  .then(() => aviso('Chave copiada.'), () => aviso('Copie a chave à mão.'));
+
+$('enviar').onclick = async () => {
+  const f = $('arquivo').files[0];
+  if (!f) return aviso('Escolha o arquivo primeiro.');
+  if (f.size > 5 * 1024 * 1024) return aviso('Arquivo maior que 5 MB.');
+  $('enviar').disabled = true;
+  aviso('Enviando...');
+  try {
+    const url = await new Promise((ok, erro) => {
+      const l = new FileReader();
+      l.onload = () => ok(l.result); l.onerror = erro; l.readAsDataURL(f);
+    });
+    await api('comprovante', { tipo: f.type, dados: url.split(',')[1] });
+    $('arquivo').value = '';
+    aviso('Comprovante enviado. O pagamento aparece depois da conferência.');
+  } catch (e) { aviso(e.message); }
+  $('enviar').disabled = false;
+};
+
+const script = src => new Promise((ok, erro) => {
+  const s = document.createElement('script');
+  s.src = src; s.onload = ok; s.onerror = () => erro(new Error('Sem conexão.'));
+  document.head.append(s);
+});
+
+$('avisar').onclick = async () => {
+  try {
+    if (!('Notification' in window) || !('serviceWorker' in navigator))
+      return aviso('No iPhone: Compartilhar > Adicionar à Tela de Início, abra pelo ícone e tente de novo.');
+    if (await Notification.requestPermission() !== 'granted')
+      return aviso('Notificações bloqueadas. Libere nas configurações do aparelho.');
+    aviso('Ativando...');
+    const base = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+    await script(base + 'app-compat.js');
+    await script(base + 'messaging-compat.js');
+    if (!firebase.apps.length) firebase.initializeApp(CONFIG.firebase);
+    await navigator.serviceWorker.register('firebase-messaging-sw.js');
+    const token = await firebase.messaging().getToken({
+      vapidKey: CONFIG.vapid, serviceWorkerRegistration: await navigator.serviceWorker.ready
+    });
+    await api('aparelho', { token });
+    aviso('Lembretes ativados neste aparelho.');
+  } catch (e) { aviso('Não deu para ativar: ' + e.message); }
+};
+
+// Botão "Instalar app": Android e computador abrem a instalação; iPhone mostra o passo a passo.
+let convite = null;
+const noIphone = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (noIphone && !instalado) $('instalar').hidden = false;
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); convite = e; $('instalar').hidden = false;
+});
+addEventListener('appinstalled', () => { $('instalar').hidden = true; });
+$('instalar').onclick = async () => {
+  if (!convite) return aviso('No Safari: toque em Compartilhar e depois em Adicionar à Tela de Início.');
+  convite.prompt();
+  await convite.userChoice;
+  convite = null;
+  $('instalar').hidden = true;
+};
+
+carregar();
