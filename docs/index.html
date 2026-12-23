@@ -13,10 +13,10 @@
   h1{font-size:1.3rem}
   .cartao{background:#221a33;border-radius:14px;padding:16px;margin-bottom:12px}
   .total{font-size:clamp(2rem,11vw,2.8rem);font-weight:700}
-  button,input{font:inherit;width:100%;box-sizing:border-box;border-radius:10px;padding:12px;margin-top:8px}
+  button,input,select{font:inherit;width:100%;box-sizing:border-box;border-radius:10px;padding:12px;margin-top:8px}
   button{border:0;background:#8b5cf6;color:#fff;font-weight:600}
   button:disabled{opacity:.5}
-  input{border:1px solid #4a3b6b;background:#140f1f;color:inherit}
+  select,input{border:1px solid #4a3b6b;background:#140f1f;color:inherit}
   /* Fixo na tela: o botão fica embaixo e a mensagem no alto passava despercebida */
   #aviso{position:fixed;left:16px;right:16px;bottom:16px;max-width:388px;margin:0 auto;padding:12px;background:#f4f0fa;color:#140f1f;border-radius:10px;font-weight:600}
   #aviso:empty{display:none}
@@ -28,11 +28,14 @@
   .linha span:last-child{white-space:nowrap}
   /* Computador e tablet deitado: o responsável vê o próprio pagamento à esquerda e a conferência à direita */
   @media (min-width:820px){
-    main:has(#painel:not([hidden]) #chefia:not([hidden])){max-width:980px}
-    #painel:has(#chefia:not([hidden])){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:start}
-    #painel[hidden]{display:none}
+    main.largo{max-width:980px}
+    main.largo .colunas:not([hidden]){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:start}
   }
-  [hidden]{display:none}
+  [hidden]{display:none!important}
+  #abas{display:flex;gap:8px;margin-bottom:12px}
+  #abas button{background:#221a33;margin:0;padding:10px 2px;font-size:clamp(.75rem,3.6vw,1rem);overflow-wrap:normal}
+  #abas button[aria-selected="true"]{background:#8b5cf6}
+  label{display:block;margin-top:8px}
 </style>
 </head>
 <body>
@@ -48,7 +51,13 @@
     <button>Entrar</button>
   </form>
 
-  <div id="painel" hidden>
+  <nav id="abas" role="tablist" hidden>
+    <button type="button" role="tab" data-aba="painel">Mensalidades</button>
+    <button type="button" role="tab" data-aba="vendas">Vendas</button>
+    <button type="button" role="tab" data-aba="despesas">Despesas</button>
+  </nav>
+
+  <div id="painel" class="colunas" hidden>
     <div>
     <div class="cartao">
       <div id="ola"></div>
@@ -80,6 +89,48 @@
       <strong>Quem está devendo</strong>
       <div id="devedores"></div>
     </div>
+    </div>
+  </div>
+
+  <div id="vendas" class="colunas" hidden>
+    <div>
+      <div class="cartao">Caixa da Atlética<div class="total caixa">—</div><div class="composicao"></div></div>
+      <form id="novavenda" class="cartao">
+        <strong>Registrar venda</strong>
+        <label for="v-item">O que foi vendido</label>
+        <input id="v-item" name="item" maxlength="100" required>
+        <label for="v-qtd">Quantidade</label>
+        <input id="v-qtd" name="quantidade" type="number" min="1" max="1000" value="1" required>
+        <label for="v-valor">Valor total (R$)</label>
+        <input id="v-valor" name="valor" inputmode="decimal" placeholder="25,00" required>
+        <label for="v-pag">Forma de pagamento</label>
+        <select id="v-pag" name="pagamento"><option>PIX</option><option>Dinheiro</option><option>Cartão</option></select>
+        <button>Salvar venda</button>
+      </form>
+    </div>
+    <div>
+      <div class="cartao"><strong>Últimas vendas</strong><div id="l-vendas"></div></div>
+    </div>
+  </div>
+
+  <div id="despesas" class="colunas" hidden>
+    <div>
+      <div class="cartao">Caixa da Atlética<div class="total caixa">—</div><div class="composicao"></div></div>
+      <form id="novadespesa" class="cartao">
+        <strong>Registrar despesa</strong>
+        <label for="d-desc">Com o que foi o gasto</label>
+        <input id="d-desc" name="descricao" maxlength="100" required>
+        <label for="d-cat">Categoria</label>
+        <select id="d-cat" name="categoria"><option>Material</option><option>Evento</option><option>Uniforme</option><option>Transporte</option><option>Alimentação</option><option>Outros</option></select>
+        <label for="d-valor">Valor (R$)</label>
+        <input id="d-valor" name="valor" inputmode="decimal" placeholder="25,00" required>
+        <label for="d-nota">Foto da nota (opcional, até 5 MB)</label>
+        <input id="d-nota" type="file" accept="image/jpeg,image/png,application/pdf">
+        <button>Salvar despesa</button>
+      </form>
+    </div>
+    <div>
+      <div class="cartao"><strong>Últimas despesas</strong><div id="l-despesas"></div></div>
     </div>
   </div>
 </main>

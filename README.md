@@ -53,6 +53,12 @@ No app, o responsável vê os comprovantes a conferir e a lista de quem está de
 
 Se trocar o `Code.gs` depois de publicado: Implantar > Gerenciar implantações > editar > **Nova versão**.
 
+## Vendas e despesas
+Só quem é responsável vê as abas **Vendas** e **Despesas** no app. O que for salvo vai para as abas de mesmo nome na planilha.
+A aba **Caixa** calcula o dinheiro em caixa: saldo inicial + mensalidades recebidas depois dele + vendas − despesas.
+Ao mudar o "Saldo inicial", atualize junto "Mensalidades já contadas" com a soma atual das colunas de mês da aba Controle.
+Para corrigir um lançamento errado, o dono da planilha edita ou apaga a linha. Não renomeie os itens da coluna A da aba Caixa.
+
 ## Cuidados
 - O código funciona como senha: quem o tiver vê a dívida daquela pessoa. Para trocar, apague a linha na aba App e rode o item 1.
 - Comprovante enviado entra como "A conferir". Só aprove depois de ver o PIX no extrato.

@@ -17,7 +17,23 @@ async function api(acao, extra) {
   return j;
 }
 
-function tela(logado) { $('entrar').hidden = logado; $('painel').hidden = !logado; }
+function tela(logado) {
+  $('entrar').hidden = logado;
+  $('painel').hidden = !logado;
+  if (!logado) {
+    $('abas').hidden = $('vendas').hidden = $('despesas').hidden = true;
+    document.querySelector('main').classList.remove('largo');
+    aba = 'painel';
+  }
+}
+
+// Abas (só para responsáveis): Mensalidades, Vendas e Despesas.
+let aba = 'painel';
+function abrir(nome) {
+  aba = nome;
+  for (const id of ['painel', 'vendas', 'despesas']) $(id).hidden = id !== nome;
+  for (const b of $('abas').children) b.setAttribute('aria-selected', b.dataset.aba === nome);
+}
 
 async function carregar() {
   if (!codigo) return tela(false);
@@ -35,6 +51,9 @@ async function carregar() {
     $('pix').textContent = s.pix;
     tela(true);
     aviso('');
+    document.querySelector('main').classList.toggle('largo', s.responsavel);
+    $('abas').hidden = !s.financas;
+    abrir(s.financas ? aba : 'painel');
     $('chefia').hidden = !s.responsavel;
     $('quemdeve').hidden = !s.responsavel;
     if (s.responsavel) await Promise.all([listar(), dividas()]);
@@ -107,6 +126,63 @@ $('copiar').onclick = () => navigator.clipboard.writeText($('pix').textContent)
 $('copiarcodigo').onclick = () => navigator.clipboard.writeText(codigo)
   .then(() => aviso('Código copiado.'), () => aviso('Seu código: ' + codigo));
 
+// Vendas e despesas
+async function financas() {
+  const f = await api('financas');
+  const c = f.caixa;
+  document.querySelectorAll('.caixa').forEach(e => {
+    e.textContent = c ? real(c.total) : '—';
+    e.style.color = c && c.total < 0 ? '#fca5a5' : '';
+  });
+  document.querySelectorAll('.composicao').forEach(e => e.textContent = c
+    ? 'Inicial ' + real(c.inicial) + ' · Mensalidades ' + real(c.mensalidades) +
+      ' · Vendas ' + real(c.vendas) + ' · Despesas ' + real(c.despesas)
+    : 'Falta informar o saldo inicial na aba Caixa da planilha.');
+  for (const nome of ['vendas', 'despesas']) {
+    const caixa = $('l-' + nome);
+    caixa.replaceChildren(...f[nome].map(x => {
+      const l = criar('div', { className: 'linha' });
+      const texto = criar('span', { textContent: x.data + ' · ' + x.texto + ' ' });
+      if (String(x.nota).startsWith('https://'))
+        texto.append(criar('a', { href: x.nota, target: '_blank', rel: 'noopener', textContent: 'nota' }));
+      l.append(texto, criar('span', { textContent: real(x.valor) }));
+      return l;
+    }));
+    if (!f[nome].length) caixa.textContent = 'Nada registrado ainda.';
+  }
+}
+
+for (const b of $('abas').children) b.onclick = () => {
+  abrir(b.dataset.aba);
+  aviso('');
+  if (aba !== 'painel') financas().catch(e => aviso(e.message));
+};
+
+const lerArquivo = f => new Promise((ok, erro) => {
+  const l = new FileReader();
+  l.onload = () => ok(l.result.split(',')[1]); l.onerror = erro; l.readAsDataURL(f);
+});
+
+for (const [form, acao, feito] of [['novavenda', 'venda', 'Venda salva.'], ['novadespesa', 'despesa', 'Despesa salva.']]) {
+  $(form).onsubmit = async e => {
+    e.preventDefault();
+    const dados = Object.fromEntries(new FormData($(form)));
+    const f = acao === 'despesa' && $('d-nota').files[0];
+    if (f && f.size > 5 * 1024 * 1024) return aviso('Arquivo maior que 5 MB.');
+    const botao = $(form).querySelector('button');
+    botao.disabled = true; // evita lançar duas vezes
+    aviso('Salvando...');
+    try {
+      if (f) Object.assign(dados, { tipo: f.type, dados: await lerArquivo(f) });
+      await api(acao, dados);
+      $(form).reset();
+      aviso(feito);
+      await financas().catch(() => aviso(feito + ' A lista não atualizou; abra a aba de novo.'));
+    } catch (err) { aviso(err.message + ' Confira a lista antes de repetir.'); }
+    botao.disabled = false;
+  };
+}
+
 $('enviar').onclick = async () => {
   const f = $('arquivo').files[0];
   if (!f) return aviso('Escolha o arquivo primeiro.');
@@ -114,11 +190,7 @@ $('enviar').onclick = async () => {
   $('enviar').disabled = true;
   aviso('Enviando...');
   try {
-    const url = await new Promise((ok, erro) => {
-      const l = new FileReader();
-      l.onload = () => ok(l.result); l.onerror = erro; l.readAsDataURL(f);
-    });
-    await api('comprovante', { tipo: f.type, dados: url.split(',')[1] });
+    await api('comprovante', { tipo: f.type, dados: await lerArquivo(f) });
     $('arquivo').value = '';
     aviso('Comprovante enviado. O pagamento aparece depois da conferência.');
   } catch (e) { aviso(e.message); }

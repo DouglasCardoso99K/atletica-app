@@ -5,6 +5,13 @@ const ABA_APP = 'App';               // Nome | Código | Aparelho (notificação
 const ABA_COMP = 'Comprovantes App'; // Data | Nome | Arquivo | Situação | ID | Valor | Conferido por | Conferido em
 const CAB_COMP = ['Data', 'Nome', 'Arquivo', 'Situação', 'ID', 'Valor', 'Conferido por', 'Conferido em'];
 const MAX_VALOR = 1000;
+const MAX_CAIXA = 100000;             // maior venda ou despesa aceita de uma vez
+const ABA_VENDAS = 'Vendas';          // Data | Item | Quantidade | Valor | Pagamento | Registrado por
+const CAB_VENDAS = ['Data', 'Item', 'Quantidade', 'Valor', 'Pagamento', 'Registrado por'];
+const ABA_DESP = 'Despesas';          // Data | Descrição | Categoria | Valor | Nota | Registrado por
+const CAB_DESP = ['Data', 'Descrição', 'Categoria', 'Valor', 'Nota', 'Registrado por'];
+const PAGAMENTOS = ['PIX', 'Dinheiro', 'Cartão'];
+const CATEGORIAS = ['Material', 'Evento', 'Uniforme', 'Transporte', 'Alimentação', 'Outros'];
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_POR_DIA = 5;
 const TIPOS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' };
@@ -42,6 +49,8 @@ function membros_() {
 function preparar() {
   const s = aba_(ABA_APP, ['Nome', 'Código', 'Aparelho', 'Último lembrete', 'Responsável']);
   aba_(ABA_COMP, CAB_COMP);
+  aba_(ABA_VENDAS, CAB_VENDAS);
+  aba_(ABA_DESP, CAB_DESP);
   const ja = s.getDataRange().getValues().map(l => l[0]);
   membros_().filter(m => m.ativo && ja.indexOf(m.nome) < 0).forEach(m => {
     const codigo = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
@@ -77,11 +86,16 @@ function doPost(e) {
     const p = JSON.parse(e.postData.contents);
     const quem = achar_(p.codigo);
     if (!quem) return json_({ erro: 'Código inválido. Peça o seu ao diretor de finanças.' });
-    if (p.acao === 'status') return json_(Object.assign(situacao_(quem.m), { responsavel: quem.chefe }));
+    if (p.acao === 'status') return json_(Object.assign(situacao_(quem.m), { responsavel: quem.chefe, financas: quem.chefe }));
     if (p.acao === 'pendentes' || p.acao === 'conferir' || p.acao === 'devedores') {
       if (!quem.chefe) return json_({ erro: 'Só responsáveis pelas finanças.' });
       if (p.acao === 'devedores') return json_(devedores_());
       return json_(p.acao === 'pendentes' ? pendentes_() : comComTrava_(() => conferir_(quem.m.nome, p)));
+    }
+    if (p.acao === 'financas' || p.acao === 'venda' || p.acao === 'despesa') {
+      if (!quem.chefe) return json_({ erro: 'Só responsáveis pelas finanças.' });
+      if (p.acao === 'financas') return json_(financas_());
+      return json_(comComTrava_(() => (p.acao === 'venda' ? venda_ : despesa_)(quem.m.nome, p)));
     }
     if (p.acao === 'aparelho') {
       const t = String(p.token || '');
@@ -103,21 +117,32 @@ function comComTrava_(f) {
   try { return f(); } finally { t.releaseLock(); }
 }
 
-function salvar_(m, p) {
+// Confere o arquivo e devolve os bytes, ou o erro.
+function arquivo_(p) {
   const ext = TIPOS[p.tipo];
   if (!ext) return { erro: 'Envie foto (JPG/PNG) ou PDF.' };
   const bytes = Utilities.base64Decode(String(p.dados || ''));
   if (!bytes.length || bytes.length > MAX_BYTES) return { erro: 'Arquivo vazio ou maior que 5 MB.' };
+  return { ext: ext, bytes: bytes };
+}
+
+function guardar_(a, tipo, nome) {
+  const pastas = DriveApp.getFoldersByName(PASTA);
+  const pasta = pastas.hasNext() ? pastas.next() : DriveApp.createFolder(PASTA);
+  return pasta.createFile(Utilities.newBlob(a.bytes, tipo, nome + '.' + a.ext)).getUrl();
+}
+
+function salvar_(m, p) {
+  const a = arquivo_(p);
+  if (a.erro) return a;
   const s = aba_(ABA_COMP, CAB_COMP);
   const hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
   const nHoje = s.getDataRange().getValues().slice(1).filter(l =>
     l[1] === m.nome && l[0] instanceof Date &&
     Utilities.formatDate(l[0], 'America/Sao_Paulo', 'yyyy-MM-dd') === hoje).length;
   if (nHoje >= MAX_POR_DIA) return { erro: 'Limite de envios de hoje atingido.' };
-  const pastas = DriveApp.getFoldersByName(PASTA);
-  const pasta = pastas.hasNext() ? pastas.next() : DriveApp.createFolder(PASTA);
-  const arq = pasta.createFile(Utilities.newBlob(bytes, p.tipo, hoje + ' ' + m.nome + '.' + ext));
-  s.appendRow([new Date(), m.nome, arq.getUrl(), 'A conferir', Utilities.getUuid(), '', '', '']);
+  const url = guardar_(a, p.tipo, hoje + ' ' + m.nome);
+  s.appendRow([new Date(), m.nome, url, 'A conferir', Utilities.getUuid(), '', '', '']);
   return { ok: true };
 }
 
@@ -168,6 +193,66 @@ function lancar_(nome, valor) {
   if (linha < 0) return 'Membro não encontrado na aba Controle. Nada foi lançado.';
   s.getRange(linha + 1, coluna + 1).setValue((Number(v[linha][coluna]) || 0) + valor);
   return '';
+}
+
+function dinheiro_(t) {
+  const v = Math.round(Number(String(t || '').replace(',', '.')) * 100) / 100;
+  return v > 0 && v <= MAX_CAIXA ? v : 0;
+}
+
+// Texto digitado nunca vira fórmula na planilha.
+function texto_(t) {
+  const s = String(t || '').trim().slice(0, 100);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+
+function venda_(quem, p) {
+  const item = texto_(p.item), qtd = Number(p.quantidade), valor = dinheiro_(p.valor);
+  if (!item) return { erro: 'Diga o que foi vendido.' };
+  if (!(Number.isInteger(qtd) && qtd > 0 && qtd <= 1000)) return { erro: 'Quantidade inválida.' };
+  if (!valor) return { erro: 'Digite o valor total, como 25,00.' };
+  if (PAGAMENTOS.indexOf(p.pagamento) < 0) return { erro: 'Escolha a forma de pagamento.' };
+  aba_(ABA_VENDAS, CAB_VENDAS).appendRow([new Date(), item, qtd, valor, p.pagamento, quem]);
+  return { ok: true };
+}
+
+function despesa_(quem, p) {
+  const desc = texto_(p.descricao), valor = dinheiro_(p.valor);
+  if (!desc) return { erro: 'Diga com o que foi o gasto.' };
+  if (!valor) return { erro: 'Digite o valor, como 25,00.' };
+  if (CATEGORIAS.indexOf(p.categoria) < 0) return { erro: 'Escolha a categoria.' };
+  let nota = '';
+  if (p.dados) {
+    const a = arquivo_(p);
+    if (a.erro) return a;
+    const hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
+    nota = guardar_(a, p.tipo, hoje + ' despesa');
+  }
+  aba_(ABA_DESP, CAB_DESP).appendRow([new Date(), desc, p.categoria, valor, nota, quem]);
+  return { ok: true };
+}
+
+// Caixa (aba Caixa) e os últimos lançamentos.
+function financas_() {
+  const r = SpreadsheetApp.getActive().getSheetByName('Caixa');
+  let caixa = null;
+  if (r) {
+    const v = r.getDataRange().getValues();
+    const valor = nome => (v.find(l => l[0] === nome) || [])[1];
+    if (valor('Saldo inicial') !== '') caixa = {
+      total: Number(valor('Caixa')) || 0, inicial: Number(valor('Saldo inicial')) || 0,
+      mensalidades: Number(valor('Mensalidades recebidas depois')) || 0,
+      vendas: Number(valor('Vendas')) || 0, despesas: Number(valor('Despesas')) || 0
+    };
+  }
+  const ultimos = (nome, cab, f) => aba_(nome, cab).getDataRange().getValues().slice(1)
+    .filter(l => l[1]).slice(-10).reverse()
+    .map(l => Object.assign({ data: Utilities.formatDate(new Date(l[0]), 'America/Sao_Paulo', 'dd/MM') }, f(l)));
+  return {
+    caixa: caixa,
+    vendas: ultimos(ABA_VENDAS, CAB_VENDAS, l => ({ texto: l[2] + '× ' + l[1] + ' (' + l[4] + ')', valor: l[3] })),
+    despesas: ultimos(ABA_DESP, CAB_DESP, l => ({ texto: l[1] + ' (' + l[2] + ')', valor: l[3], nota: l[4] }))
+  };
 }
 
 function ligarLembrete() {
