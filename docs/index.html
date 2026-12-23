@@ -8,11 +8,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-192.png">
 <style>
-  body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#140f1f;color:#f4f0fa}
-  main{max-width:420px;margin:0 auto;padding:24px 16px}
+  body{margin:0;overflow-wrap:anywhere;font:16px/1.5 system-ui,sans-serif;background:#140f1f;color:#f4f0fa}
+  main{max-width:460px;margin:0 auto;padding:24px 16px}
   h1{font-size:1.3rem}
   .cartao{background:#221a33;border-radius:14px;padding:16px;margin-bottom:12px}
-  .total{font-size:2.4rem;font-weight:700}
+  .total{font-size:clamp(2rem,11vw,2.8rem);font-weight:700}
   button,input{font:inherit;width:100%;box-sizing:border-box;border-radius:10px;padding:12px;margin-top:8px}
   button{border:0;background:#8b5cf6;color:#fff;font-weight:600}
   button:disabled{opacity:.5}
@@ -23,8 +23,15 @@
   .item{border-top:1px solid #4a3b6b;margin-top:12px;padding-top:12px}
   a{color:#c4b5fd}
   button.recusar{background:#4a3b6b}
-  .linha{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #4a3b6b;margin-top:8px;padding-top:8px}
+  .linha{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-top:1px solid #4a3b6b;margin-top:8px;padding-top:8px}
   .linha.titulo{font-weight:700}
+  .linha span:last-child{white-space:nowrap}
+  /* Computador e tablet deitado: o responsável vê o próprio pagamento à esquerda e a conferência à direita */
+  @media (min-width:820px){
+    main:has(#painel:not([hidden]) #chefia:not([hidden])){max-width:980px}
+    #painel:has(#chefia:not([hidden])){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:start}
+    #painel[hidden]{display:none}
+  }
   [hidden]{display:none}
 </style>
 </head>
@@ -42,6 +49,7 @@
   </form>
 
   <div id="painel" hidden>
+    <div>
     <div class="cartao">
       <div id="ola"></div>
       <div class="total" id="total"></div>
@@ -56,6 +64,13 @@
       <input id="arquivo" type="file" accept="image/jpeg,image/png,application/pdf">
       <button id="enviar" type="button">Enviar comprovante</button>
     </div>
+    <div class="cartao">
+      <button id="avisar" type="button">Ativar lembretes</button>
+      <button id="copiarcodigo" type="button">Copiar meu código</button>
+      <button id="sair" type="button">Sair</button>
+    </div>
+    </div>
+    <div>
     <div class="cartao" id="chefia" hidden>
       <strong>Comprovantes a conferir</strong>
       <div id="pendentes"></div>
@@ -65,10 +80,6 @@
       <strong>Quem está devendo</strong>
       <div id="devedores"></div>
     </div>
-    <div class="cartao">
-      <button id="avisar" type="button">Ativar lembretes</button>
-      <button id="copiarcodigo" type="button">Copiar meu código</button>
-      <button id="sair" type="button">Sair</button>
     </div>
   </div>
 </main>

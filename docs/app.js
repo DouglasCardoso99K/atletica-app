@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
-const real = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// O \u2060 impede o celular de quebrar a linha entre o sinal de menos e o R$.
+const real = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace('-', '-\u2060');
 // Na tela, dívida é negativa e crédito é positivo (na planilha é o contrário).
 const mostrar = (el, saldo) => {
   el.textContent = real(0 - saldo);
