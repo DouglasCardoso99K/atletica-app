@@ -32,6 +32,24 @@
     main.largo .colunas:not([hidden]){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:start}
   }
   [hidden]{display:none!important}
+  /* Animações: botões e cartões reagem ao mouse e ao toque */
+  button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s,filter .15s,box-shadow .15s,background-color .2s}
+  button:disabled{cursor:default}
+  button:active:not(:disabled){transform:scale(.96);filter:brightness(.9)}
+  input,select{transition:border-color .2s,box-shadow .2s}
+  input:focus,select:focus{outline:none;border-color:#8b5cf6;box-shadow:0 0 0 3px #8b5cf655}
+  .cartao{transition:transform .2s,box-shadow .2s;animation:entrar .35s ease both}
+  .linha{transition:background-color .15s}
+  #aviso{animation:entrar .25s ease both}
+  @keyframes entrar{from{opacity:0;transform:translateY(8px)}}
+  /* Só onde há mouse: no toque o destaque ficaria preso depois do clique */
+  @media (hover:hover){
+    button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 6px 16px #8b5cf655}
+    button:active:not(:disabled){transform:scale(.96)}
+    .cartao:hover{box-shadow:0 0 0 1px #8b5cf6,0 8px 24px #0006}
+    .linha:hover{background:#8b5cf622}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   #abas{display:flex;gap:8px;margin-bottom:12px}
   #abas button{background:#221a33;margin:0;padding:10px 2px;font-size:clamp(.75rem,3.6vw,1rem);overflow-wrap:normal}
   #abas button[aria-selected="true"]{background:#8b5cf6}

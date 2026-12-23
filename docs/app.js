@@ -241,4 +241,7 @@ $('instalar').onclick = async () => {
   $('instalar').hidden = true;
 };
 
+// O iPhone só mostra a reação ao toque (:active) se houver um ouvinte de toque.
+addEventListener('touchstart', () => {}, { passive: true });
+
 carregar();
